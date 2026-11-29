@@ -12,6 +12,6 @@ COPY . .
 RUN bundle exec jekyll build
 
 # Step 2: Serve with Nginx
-FROM nginx:alpine
+FROM nginx:mainline-alpine-slim
 
 COPY --from=builder /app/_site /usr/share/nginx/html
