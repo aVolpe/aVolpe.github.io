@@ -14,6 +14,9 @@ on:
   pull_request:
     branches: [ master ]
 
+  # Rebuild by hand to pick up a new nginx base image.
+  workflow_dispatch:
+
 env:
   IMAGE_NAME: blog
 
@@ -23,21 +26,24 @@ jobs:
   # See also https://docs.docker.com/docker-hub/builds/
   build-and-push:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
 
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v7
 
       - name: Build image
-        run: docker build . --file Dockerfile --tag $IMAGE_NAME
+        run: docker build . --pull --file Dockerfile --tag $IMAGE_NAME
 
       - name: Log into registry
-        if: github.event_name == 'push'
-        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login docker.pkg.github.com -u ${{ github.actor }} --password-stdin
+        if: github.event_name != 'pull_request'
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
 
       - name: Tag image
-        if: github.event_name == 'push'
+        if: github.event_name != 'pull_request'
         run: |
-          IMAGE_ID=docker.pkg.github.com/${{ github.repository }}/$IMAGE_NAME
+          IMAGE_ID=ghcr.io/${{ github.repository }}/$IMAGE_NAME
           
           # Change all uppercase to lowercase
           IMAGE_ID=$(echo $IMAGE_ID | tr '[A-Z]' '[a-z]')
